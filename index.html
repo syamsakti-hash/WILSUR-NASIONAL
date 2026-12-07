@@ -44,7 +44,7 @@
     }
 
     .topbar-inner {
-      max-width: 1260px;
+      max-width: 1340px;
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
@@ -115,7 +115,7 @@
 
     /* Container */
     .container {
-      max-width: 1260px;
+      max-width: 1340px;
       width: 100%;
       margin: 24px auto;
       padding: 0 16px;
@@ -470,7 +470,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <h1>Cek Data WILSUR Aktif</h1>
-        <p>Pencarian Kelompok Subzip, Kecamatan, Kelurahan, Cluster &amp; Cabang</p>
+        <p>Pencarian Kelompok Subzip, Kecamatan, Kelurahan, Cluster, Cabang &amp; Surveyor</p>
       </div>
       <div class="sync-box">
         <span class="status-dot syncing" id="syncDot"></span>
@@ -560,6 +560,7 @@
     let dbCabangs = [];
     let dbKecamatans = [];
     let dbKelurahans = [];
+    let dbSurveyors = [];
     let dbRows = [];
     let currentFingerprint = '';
     let allMatchedRows = [];
@@ -644,6 +645,7 @@
       dbCabangs = data.cabangs || [];
       dbKecamatans = data.kecamatans || [];
       dbKelurahans = data.kelurahans || [];
+      dbSurveyors = data.surveyors || [];
       dbRows = data.rows || [];
       currentFingerprint = data.fingerprint || '';
 
@@ -824,6 +826,7 @@
           cabang: dbCabangs[r[4]] || '-',
           kecamatan: kecStr || '-',
           kelurahan: kelStr || '-',
+          surveyor: dbSurveyors[r[7]] || '-',
           isInactive: r[1].startsWith('99')
         });
       }
@@ -930,6 +933,7 @@
                 <th>DESKRIPSI SUBZIP</th>
                 <th>CLUSTER</th>
                 <th>NAMA CABANG</th>
+                <th>NAMA SURVEYOR</th>
                 <th>STATUS</th>
                 <th>AKSI</th>
               </tr>
@@ -958,6 +962,7 @@
             <td>${escapeHtml(item.deskripsi)}</td>
             <td><strong>${escapeHtml(item.cluster)}</strong></td>
             <td><strong>${escapeHtml(item.cabang)}</strong></td>
+            <td>${escapeHtml(item.surveyor)}</td>
             <td>${statusBadge}</td>
             <td><button class="btn-copy-row" onclick="copyRow(${idx})">Salin</button></td>
           </tr>
@@ -980,7 +985,7 @@
       const item = displayedRows[idx];
       if (!item) return;
       const statusTxt = item.isInactive ? ' [SUBZIP TIDAK AKTIF - 99xx]' : '';
-      const text = `${item.zip} | ${item.subzip} | ${item.kecamatan} | ${item.kelurahan} | ${item.deskripsi} | ${item.cluster} | ${item.cabang}${statusTxt}`;
+      const text = `${item.zip} | ${item.subzip} | ${item.kecamatan} | ${item.kelurahan} | ${item.deskripsi} | ${item.cluster} | ${item.cabang} | ${item.surveyor}${statusTxt}`;
       navigator.clipboard.writeText(text);
       showToast(`Tersalin: ${item.zip} - ${item.subzip} (${item.cabang})`);
     }
@@ -988,7 +993,7 @@
     function copyAllResults() {
       if (!displayedRows.length) return;
       const lines = displayedRows.map(item =>
-        `${item.zip}\t${item.subzip}\t${item.kecamatan}\t${item.kelurahan}\t${item.deskripsi}\t${item.cluster}\t${item.cabang}`
+        `${item.zip}\t${item.subzip}\t${item.kecamatan}\t${item.kelurahan}\t${item.deskripsi}\t${item.cluster}\t${item.cabang}\t${item.surveyor}`
       );
       navigator.clipboard.writeText(lines.join('\n'));
       showToast(`${displayedRows.length} baris berhasil disalin ke clipboard!`);
@@ -997,7 +1002,7 @@
     // Inisialisasi saat halaman dibuka
     (async function init() {
       const cached = await loadFromCache();
-      if (cached && cached.rows && cached.rows.length > 0 && Array.isArray(cached.kecamatans) && Array.isArray(cached.kelurahans)) {
+      if (cached && cached.rows && cached.rows.length > 0 && Array.isArray(cached.kecamatans) && Array.isArray(cached.kelurahans) && Array.isArray(cached.surveyors)) {
         applyDataset(cached);
         checkSpreadsheetChanges();
       } else {
