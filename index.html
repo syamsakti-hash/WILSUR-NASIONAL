@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cek Data WILSUR Aktif</title>
+  <style>
+    :root {
+      --bg-frost: #F0F4F8;
+      --surface: #FFFFFF;
+      --navy: #102A43;
+      --steel: #334E68;
+      --muted: #627D98;
+      --border: #D9E2EC;
+      --tech-blue: #2776EA;
+      --tech-blue-dark: #1B5EC4;
+      --cyan: #0598CE;
+      --danger-bg: #FFF1F2;
+      --danger-border: #F43F5E;
+      --danger-text: #9F1239;
+      --success-bg: #ECFDF5;
+      --success-text: #065F46;
+      --highlight-bg: #EFF6FF;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background-color: var(--bg-frost);
+      color: var(--navy);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .topbar {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--steel) 100%);
+      color: #FFFFFF;
+      padding: 16px 24px;
+      box-shadow: 0 2px 10px rgba(16, 42, 67, 0.15);
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: #BCCCDC;
+    }
+
+    .sync-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #10B981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+      flex-shrink: 0;
+    }
+
+    .status-dot.syncing {
+      background: #F59E0B;
+      animation: pulse 1s infinite;
+    }
+
+    .status-dot.error {
+      background: #F43F5E;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .btn-refresh {
+      background: var(--tech-blue);
+      color: #FFFFFF;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-refresh:hover { background: var(--tech-blue-dark); }
+    .btn-refresh:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* Container */
+    .container {
+      max-width: 1180px;
+      width: 100%;
+      margin: 24px auto;
+      padding: 0 16px;
+      flex: 1;
+    }
+
+    /* Search Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 4px 16px rgba(16, 42, 67, 0.05);
+      margin-bottom: 20px;
+    }
+
+    .search-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 16px;
+      align-items: end;
+    }
+
+    @media (max-width: 720px) {
+      .search-grid { grid-template-columns: 1fr; }
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--steel);
+      margin-bottom: 6px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: var(--navy);
+      background: #F8FAFC;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .field input:focus {
+      border-color: var(--tech-blue);
+      background: #FFFFFF;
+    }
+
+    .field-hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    .btn-reset {
+      padding: 12px 18px;
+      background: #E2E8F0;
+      color: var(--navy);
+      border: none;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      height: 48px;
+      transition: background 0.2s;
+    }
+
+    .btn-reset:hover { background: #CBD5E1; }
+
+    /* Warning Banner for 99xx */
+    .warning-banner {
+      display: none;
+      background: var(--danger-bg);
+      border: 2px solid var(--danger-border);
+      border-left: 8px solid var(--danger-border);
+      color: var(--danger-text);
+      padding: 16px 20px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      align-items: flex-start;
+      gap: 14px;
+      box-shadow: 0 4px 12px rgba(244, 63, 94, 0.12);
+    }
+
+    .warning-banner.show { display: flex; }
+
+    .warning-icon {
+      font-size: 24px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .warning-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+
+    .warning-desc {
+      font-size: 13px;
+    }
+
+    /* Result Header */
+    .result-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .result-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .badge-group {
+      display: inline-block;
+      background: #E0F2FE;
+      color: #0369A1;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+
+    .btn-copy-all {
+      background: var(--navy);
+      color: #FFFFFF;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-copy-all:hover { background: var(--steel); }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      text-align: left;
+    }
+
+    thead th {
+      background: var(--navy);
+      color: #FFFFFF;
+      font-weight: 700;
+      padding: 12px 14px;
+      white-space: nowrap;
+      font-size: 12.5px;
+      letter-spacing: 0.3px;
+    }
+
+    tbody td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #F8FAFC; }
+
+    /* Highlight exact typed subzip */
+    tbody tr.exact-match {
+      background: var(--highlight-bg);
+    }
+    tbody tr.exact-match td:first-child {
+      border-left: 4px solid var(--tech-blue);
+    }
+
+    /* Inactive 99xx row styling */
+    tbody tr.inactive-row {
+      background: #FFF8F8;
+    }
+    tbody tr.inactive-row:hover {
+      background: #FFF1F2;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .pill-exact {
+      background: var(--tech-blue);
+      color: #FFFFFF;
+    }
+
+    .pill-inactive {
+      background: #FFE4E6;
+      color: #BE123C;
+      border: 1px solid #FDA4AF;
+    }
+
+    .pill-active {
+      background: var(--success-bg);
+      color: var(--success-text);
+    }
+
+    .btn-copy-row {
+      background: #F1F5F9;
+      color: var(--steel);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-copy-row:hover {
+      background: var(--tech-blue);
+      color: #FFFFFF;
+      border-color: var(--tech-blue);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 42px 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--navy);
+      color: #FFFFFF;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(16, 42, 67, 0.25);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    footer {
+      text-align: center;
+      padding: 16px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>Cek Data WILSUR Aktif</h1>
+        <p>Pencarian Kelompok Subzip, Cluster &amp; Cabang</p>
+      </div>
+      <div class="sync-box">
+        <span class="status-dot syncing" id="syncDot"></span>
+        <span id="syncText">Menghubungkan ke Spreadsheet...</span>
+        <button class="btn-refresh" id="btnRefresh" onclick="forceSync()">Refresh Data</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Kotak Pencarian -->
+    <section class="card">
+      <div class="search-grid">
+        <div class="field">
+          <label for="inputZip">Kode ZIP (5 Digit)</label>
+          <input type="text" id="inputZip" inputmode="numeric" maxlength="5" placeholder="Contoh: 42161" autocomplete="off" />
+          <div class="field-hint">Masukkan 5 digit kode pos / ZIP wilayah</div>
+        </div>
+        <div class="field">
+          <label for="inputSubzip">Subzip (Minimal 2 Digit Awal / 4 Digit Lengkap)</label>
+          <input type="text" id="inputSubzip" inputmode="numeric" maxlength="4" placeholder="Contoh: 0101 atau 01" autocomplete="off" />
+          <div class="field-hint">Otomatis menampilkan 1 kelompok seri penuh (misal 0101–0103)</div>
+        </div>
+        <button class="btn-reset" onclick="resetForm()">Reset (Esc)</button>
+      </div>
+    </section>
+
+    <!-- Warning Subzip 99xx -->
+    <div class="warning-banner" id="warningBanner">
+      <div class="warning-icon">⚠️</div>
+      <div>
+        <div class="warning-title">PERINGATAN: Subzip Awalan 99 (99xx) Sudah Tidak Aktif!</div>
+        <div class="warning-desc">
+          Kelompok subzip dengan kepala <strong>99</strong> berstatus <strong>TIDAK AKTIF</strong>. Data di bawah tetap ditampilkan hanya sebagai referensi pengecekan — harap gunakan subzip aktif yang sesuai.
+        </div>
+      </div>
+    </div>
+
+    <!-- Hasil Pencarian -->
+    <section class="card" id="resultCard">
+      <div class="result-header">
+        <div class="result-title" id="resultTitle">Silakan masukkan Kode ZIP dan Subzip untuk mulai mencari.</div>
+        <button class="btn-copy-all" id="btnCopyAll" style="display:none;" onclick="copyAllResults()">Salin Semua Hasil</button>
+      </div>
+
+      <div id="resultBody">
+        <div class="empty-state">
+          Ketik <strong>ZIP</strong> (contoh: <code>42161</code>) dan <strong>Subzip</strong> (contoh: <code>0101</code>) untuk menampilkan seluruh deret dalam satu kelompok kelurahan/wilayah tersebut.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    powered by Asy-Syam Sakti Pangestu
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI UTAMA: TEMPEL URL WEB APP GOOGLE APPS SCRIPT ANDA DI BAWAH INI
+    // =========================================================================
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxqXTpSrW5Z9wQU2QSInEUqc8uflKemDfRBdxOGaB-_WfGe4ZvWGn_Vj3F4hi632coPhg/exec';
+    const AUTO_CHECK_INTERVAL_MS = 60000; // Cek update Spreadsheet otomatis setiap 60 detik
+
+    // State Data
+    let dbClusters = [];
+    let dbCabangs = [];
+    let dbRows = [];
+    let currentFingerprint = '';
+    let lastFiltered = [];
+    let isSyncing = false;
+
+    const elZip = document.getElementById('inputZip');
+    const elSubzip = document.getElementById('inputSubzip');
+    const elSyncDot = document.getElementById('syncDot');
+    const elSyncText = document.getElementById('syncText');
+    const elBtnRefresh = document.getElementById('btnRefresh');
+    const elWarning = document.getElementById('warningBanner');
+    const elResultTitle = document.getElementById('resultTitle');
+    const elResultBody = document.getElementById('resultBody');
+    const elBtnCopyAll = document.getElementById('btnCopyAll');
+
+    // Proteksi ringan klik kanan & view-source
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'u' || e.key.toLowerCase() === 's')) {
+        e.preventDefault();
+      }
+      if (e.key === 'Escape') resetForm();
+    });
+
+    // IndexedDB Cache agar loading instan & tetap auto-sync saat Spreadsheet berubah
+    const DB_NAME = 'WilsurAktifCacheDB';
+    const STORE_NAME = 'dataset';
+
+    function openCacheDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function loadFromCache() {
+      try {
+        const db = await openCacheDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).get('latest');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function saveToCache(payload) {
+      try {
+        const db = await openCacheDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(payload, 'latest');
+      } catch (e) {
+        console.warn('Cache skipped:', e);
+      }
+    }
+
+    function setSyncStatus(state, text) {
+      elSyncDot.className = 'status-dot' + (state ? ' ' + state : '');
+      elSyncText.textContent = text;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    function applyDataset(data) {
+      dbClusters = data.clusters || [];
+      dbCabangs = data.cabangs || [];
+      dbRows = data.rows || [];
+      currentFingerprint = data.fingerprint || '';
+
+      const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      setSyncStatus('', `${dbRows.length.toLocaleString('id-ID')} data aktif • Sync ${timeStr}`);
+      runSearch();
+    }
+
+    async function fetchFullData(isBackgroundUpdate = false) {
+      if (APPS_SCRIPT_URL.includes('PASTE_URL_WEB_APP')) {
+        setSyncStatus('error', 'URL Apps Script belum diisi');
+        elResultBody.innerHTML = `<div class="empty-state" style="color:#9F1239;">
+          <strong>Konfigurasi Diperlukan:</strong> Masukkan URL Web App Google Apps Script pada variabel <code>APPS_SCRIPT_URL</code> di dalam file <code>index.html</code>.
+        </div>`;
+        return;
+      }
+
+      if (isSyncing) return;
+      isSyncing = true;
+      elBtnRefresh.disabled = true;
+      setSyncStatus('syncing', isBackgroundUpdate ? 'Memperbarui perubahan Spreadsheet...' : 'Mengunduh data Spreadsheet...');
+
+      try {
+        const url = `${APPS_SCRIPT_URL}?action=all&t=${Date.now()}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.status === 'ok' && Array.isArray(data.rows)) {
+          await saveToCache(data);
+          applyDataset(data);
+          if (isBackgroundUpdate) {
+            showToast('Data Spreadsheet baru terdeteksi & berhasil diperbarui!');
+          }
+        } else {
+          setSyncStatus('error', 'Data Spreadsheet kosong');
+        }
+      } catch (err) {
+        console.error(err);
+        if (dbRows.length > 0) {
+          setSyncStatus('', `${dbRows.length.toLocaleString('id-ID')} data (Mode Offline/Cache)`);
+        } else {
+          setSyncStatus('error', 'Gagal terhubung ke Spreadsheet');
+        }
+      } finally {
+        isSyncing = false;
+        elBtnRefresh.disabled = false;
+      }
+    }
+
+    async function checkSpreadsheetChanges() {
+      if (isSyncing || APPS_SCRIPT_URL.includes('PASTE_URL_WEB_APP')) return;
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=meta&t=${Date.now()}`);
+        const meta = await res.json();
+        if (meta.status === 'ok' && meta.fingerprint && meta.fingerprint !== currentFingerprint) {
+          await fetchFullData(true);
+        }
+      } catch (e) {
+        // Silent retry on next interval
+      }
+    }
+
+    function forceSync() {
+      fetchFullData(true);
+    }
+
+    // Event input angka saja
+    elZip.addEventListener('input', () => {
+      elZip.value = elZip.value.replace(/\D/g, '').slice(0, 5);
+      if (elZip.value.length === 5 && elSubzip.value.length === 0) {
+        elSubzip.focus();
+      }
+      runSearch();
+    });
+
+    elSubzip.addEventListener('input', () => {
+      elSubzip.value = elSubzip.value.replace(/\D/g, '').slice(0, 4);
+      runSearch();
+    });
+
+    function resetForm() {
+      elZip.value = '';
+      elSubzip.value = '';
+      elWarning.classList.remove('show');
+      elBtnCopyAll.style.display = 'none';
+      elResultTitle.textContent = 'Silakan masukkan Kode ZIP dan Subzip untuk mulai mencari.';
+      elResultBody.innerHTML = `<div class="empty-state">
+        Ketik <strong>ZIP</strong> (contoh: <code>42161</code>) dan <strong>Subzip</strong> (contoh: <code>0101</code>) untuk menampilkan seluruh deret dalam satu kelompok kelurahan/wilayah tersebut.
+      </div>`;
+      elZip.focus();
+    }
+
+    function runSearch() {
+      const zipVal = elZip.value.trim();
+      const subVal = elSubzip.value.trim();
+
+      elWarning.classList.remove('show');
+      elBtnCopyAll.style.display = 'none';
+      lastFiltered = [];
+
+      if (dbRows.length === 0) return;
+
+      if (zipVal.length < 5) {
+        elResultTitle.textContent = 'Menunggu input Kode ZIP (5 digit)...';
+        elResultBody.innerHTML = `<div class="empty-state">Masukkan 5 digit <strong>Kode ZIP</strong> terlebih dahulu.</div>`;
+        return;
+      }
+
+      if (subVal.length < 2) {
+        const countZip = dbRows.filter(r => r[0] === zipVal).length;
+        if (countZip === 0) {
+          elResultTitle.textContent = `ZIP ${zipVal} tidak ditemukan`;
+          elResultBody.innerHTML = `<div class="empty-state">Kode ZIP <strong>${zipVal}</strong> tidak terdaftar di database WILSUR.</div>`;
+        } else {
+          elResultTitle.textContent = `ZIP ${zipVal} ditemukan (${countZip} subzip)`;
+          elResultBody.innerHTML = `<div class="empty-state">Ketik minimal <strong>2 digit awal Subzip</strong> (misal: <code>01</code> atau <code>0101</code>) untuk menampilkan satu kelompok penuh.</div>`;
+        }
+        return;
+      }
+
+      // Kunci 2 digit kepala subzip agar tampil 1 kelompok penuh (misal 0101 -> prefix '01')
+      const prefix = subVal.slice(0, 2);
+      const isInactive99 = (prefix === '99');
+
+      if (isInactive99) {
+        elWarning.classList.add('show');
+      }
+
+      const matches = dbRows
+        .filter(r => r[0] === zipVal && r[1].startsWith(prefix))
+        .map(r => ({
+          zip: r[0],
+          subzip: r[1],
+          deskripsi: r[2],
+          cluster: dbClusters[r[3]] || '-',
+          cabang: dbCabangs[r[4]] || '-'
+        }))
+        .sort((a, b) => a.subzip.localeCompare(b.subzip) || a.cabang.localeCompare(b.cabang));
+
+      lastFiltered = matches;
+
+      if (matches.length === 0) {
+        elResultTitle.textContent = `Hasil Pencarian: ZIP ${zipVal} • Kelompok ${prefix}xx`;
+        elResultBody.innerHTML = `<div class="empty-state">Tidak ditemukan data untuk ZIP <strong>${zipVal}</strong> dengan kelompok Subzip <strong>${prefix}xx</strong>.</div>`;
+        return;
+      }
+
+      const firstSub = matches[0].subzip;
+      const lastSub = matches[matches.length - 1].subzip;
+      elResultTitle.innerHTML = `Hasil Kelompok Subzip <strong>${prefix}xx</strong> (${firstSub} – ${lastSub}) <span class="badge-group">${matches.length} Baris</span>`;
+      elBtnCopyAll.style.display = 'inline-block';
+
+      let html = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ZIP</th>
+                <th>SUBZIP</th>
+                <th>DESKRIPSI SUBZIP</th>
+                <th>CLUSTER</th>
+                <th>NAMA CABANG</th>
+                <th>STATUS</th>
+                <th>AKSI</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      matches.forEach((item, idx) => {
+        const isExact = (subVal.length === 4 && item.subzip === subVal);
+        const rowClass = [
+          isExact ? 'exact-match' : '',
+          isInactive99 ? 'inactive-row' : ''
+        ].filter(Boolean).join(' ');
+
+        const exactBadge = isExact ? `<span class="pill pill-exact">DICARI</span>` : '';
+        const statusBadge = isInactive99
+          ? `<span class="pill pill-inactive">TIDAK AKTIF (99)</span>`
+          : `<span class="pill pill-active">AKTIF</span>`;
+
+        html += `
+          <tr class="${rowClass}">
+            <td class="mono">${escapeHtml(item.zip)}</td>
+            <td class="mono">${escapeHtml(item.subzip)}${exactBadge}</td>
+            <td>${escapeHtml(item.deskripsi)}</td>
+            <td><strong>${escapeHtml(item.cluster)}</strong></td>
+            <td><strong>${escapeHtml(item.cabang)}</strong></td>
+            <td>${statusBadge}</td>
+            <td><button class="btn-copy-row" onclick="copyRow(${idx})">Salin</button></td>
+          </tr>
+        `;
+      });
+
+      html += `</tbody></table></div>`;
+      elResultBody.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function copyRow(idx) {
+      const item = lastFiltered[idx];
+      if (!item) return;
+      const statusTxt = item.subzip.startsWith('99') ? ' [SUBZIP TIDAK AKTIF - 99xx]' : '';
+      const text = `${item.zip} | ${item.subzip} | ${item.deskripsi} | ${item.cluster} | ${item.cabang}${statusTxt}`;
+      navigator.clipboard.writeText(text);
+      showToast(`Tersalin: ${item.zip} - ${item.subzip} (${item.cabang})`);
+    }
+
+    function copyAllResults() {
+      if (!lastFiltered.length) return;
+      const lines = lastFiltered.map(item =>
+        `${item.zip}\t${item.subzip}\t${item.deskripsi}\t${item.cluster}\t${item.cabang}`
+      );
+      navigator.clipboard.writeText(lines.join('\n'));
+      showToast(`${lastFiltered.length} baris berhasil disalin ke clipboard!`);
+    }
+
+    // Inisialisasi saat halaman dibuka
+    (async function init() {
+      const cached = await loadFromCache();
+      if (cached && cached.rows && cached.rows.length > 0) {
+        applyDataset(cached);
+        checkSpreadsheetChanges();
+      } else {
+        await fetchFullData(false);
+      }
+
+      // Polling otomatis setiap 60 detik jika Spreadsheet berubah
+      setInterval(checkSpreadsheetChanges, AUTO_CHECK_INTERVAL_MS);
+    })();
+  </script>
+</body>
+</html>
